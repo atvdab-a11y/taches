@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Tâches</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tâches">
+<meta name="theme-color" content="#1d3fd1" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1a2f9e" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png">
+<style>
+/* Plan de chantier : cobalt, jaune de signalisation, angles adoucis, lignes réglées */
+:root{color-scheme:light dark;--bg:#fff;--txt:#0f1a3d;--mute:#56607f;--line:#cfd5e8;--seg:#eef1fa;--bleu:#1d3fd1;--ciel:#d3dcff;--jaune:#ffd21f;--encre:#0f1a3d;--acc:#1d3fd1;--suracc:#fff;--rouge:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1024;--txt:#eef1ff;--mute:#a3acd0;--line:#2b3563;--seg:#182046;--bleu:#1a2f9e;--acc:#9db0ff;--suracc:#0b1024;--rouge:#ffaaa3}}
+[data-p="1"]{--nf:var(--jaune);--nt:var(--encre);--nb:var(--jaune)}
+[data-p="2"]{--nf:var(--acc);--nt:var(--suracc);--nb:var(--acc)}
+[data-p="3"]{--nf:var(--seg);--nt:var(--acc);--nb:var(--acc)}
+[data-p="4"]{--nf:transparent;--nt:var(--acc);--nb:var(--acc)}
+[data-p="5"],[data-p="0"]{--nf:transparent;--nt:var(--mute);--nb:var(--line)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,Roboto,"Segoe UI",Helvetica,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#app{--g:16px;height:100%;display:grid;grid-template-columns:minmax(0,1fr)}
+#gauche{overflow-y:auto;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+header,.haut{background:var(--bleu);color:#fff;padding-inline:var(--g)}
+header :focus-visible,.haut :focus-visible{outline-color:var(--jaune)}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:8px}
+h1{margin:0;font-size:36px;line-height:1;font-weight:800;letter-spacing:-.03em}
+#etat{font-size:14px;color:var(--ciel);margin-top:6px}
+#etat.att{color:var(--jaune);font-weight:700}
+#retour{min-height:44px;border:2px solid #fff;border-radius:10px;padding:0 12px;font-size:15px;font-weight:600;white-space:nowrap}
+#retour:disabled{border-color:transparent;color:var(--ciel);cursor:default}
+.haut{position:sticky;top:0;z-index:3;padding-top:8px}
+.champ{width:100%;min-height:50px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--txt);font-size:17px}
+.haut .champ{border-color:transparent}
+.champ::placeholder{color:var(--mute);opacity:1}
+#ajout{display:flex;gap:8px}.ok{flex:none;min-height:50px;padding:0 16px;border-radius:10px;background:var(--jaune);color:var(--encre);font-weight:800}
+#options{display:grid;gap:8px;margin-top:8px}
+.seg{display:flex;border:2px solid var(--acc);border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:44px;padding:0 8px;font-weight:600;font-size:15px;white-space:nowrap}
+.seg button+button{border-left:2px solid var(--acc)}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--suracc)}
+.haut .seg{border-color:#fff}.haut .seg button+button{border-color:#fff}
+.haut .seg button[aria-pressed=true]{background:#fff;color:#1a2f9e}
+#onglets{border:0;border-radius:0;gap:24px;margin-top:4px}
+#onglets button{flex:none;border:0;padding:0;min-height:50px;font-size:17px;color:var(--ciel);box-shadow:none}
+#onglets button[aria-pressed=true]{background:none;color:#fff;font-weight:800;box-shadow:inset 0 -5px var(--jaune)}
+.filtres{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px var(--g) 0}
+.filtres .champ{min-height:44px;padding:8px 10px;font-size:16px}
+.filtres #cherche{grid-column:1/-1}
+section{padding:0 var(--g)}
+.tete{display:flex;align-items:center;margin-top:22px;border-bottom:2px solid var(--txt)}
+.tete .t{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:0;font-size:20px;font-weight:800;letter-spacing:-.01em;text-align:left}
+.tete .t::after{content:"";width:9px;height:9px;border:solid var(--mute);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}
+.tete .t[aria-expanded=false]::after{transform:rotate(-45deg)}
+.num{border-radius:9px;flex:none;width:34px;height:34px;display:grid;place-items:center;background:var(--nf);color:var(--nt);border:2.5px solid var(--nb);font-size:18px;line-height:1}
+.n{color:var(--mute);font-size:16px;font-weight:600}
+.plus{width:48px;height:48px;font-size:30px;line-height:1;color:var(--acc)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+li.sel{border-radius:10px;background:var(--seg)}
+.coche{flex:none;width:44px;height:56px;display:grid;place-items:center start;padding:0 0 0 3px}
+.coche i{width:28px;height:28px;border:2.5px solid var(--acc);border-radius:8px;display:grid;place-items:center}
+.fait .coche i{background:var(--acc)}
+.fait .coche i::after{content:"";width:8px;height:15px;border:solid var(--suracc);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.ouvrir{flex:1;display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 4px 10px 0;text-align:left;user-select:none;-webkit-user-select:none}
+.ouvrir>span:first-child{flex:1;overflow-wrap:anywhere}
+.fait .nom{text-decoration:line-through;color:var(--mute)}
+.info{display:block;margin-top:2px;font-size:14px;color:var(--mute)}
+.qui{flex:none;display:flex;gap:3px}
+.qui b{width:26px;height:26px;display:grid;place-items:center;font-size:14px;border-radius:8px}
+.M{background:var(--jaune);color:var(--encre)}.A{background:#1d3fd1;color:#fff}
+.vide{text-align:center;color:var(--mute);padding:36px 20px;margin:0}
+#fiche{background:var(--bg);overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(90px + env(safe-area-inset-bottom));position:fixed;inset:0;z-index:5}
+.nav{display:flex;justify-content:space-between;gap:8px}
+.nav button{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line);font-weight:700}
+.nav .sup{color:var(--rouge)}
+#fiche label,#fiche h2{display:block;margin:20px 0 6px;font-size:15px;font-weight:700;color:var(--txt)}
+#fiche textarea{resize:vertical;display:block}
+#f-nom{font-size:22px;line-height:1.25;font-weight:800;min-height:80px}
+.puces{display:flex;flex-wrap:wrap;gap:8px}
+.puces button{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid var(--line)}
+.puces button[aria-pressed=true]{background:var(--acc);color:var(--suracc);border-color:var(--acc);font-weight:700}
+.puces .champ{flex:1 1 130px;width:auto;min-height:44px;font-size:16px;padding:6px 12px}
+.lien a{color:var(--acc);overflow-wrap:anywhere;display:block;padding:8px 0}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9;max-width:460px;margin:auto;display:flex;align-items:center;gap:12px;background:var(--jaune);color:var(--encre);border-radius:12px;padding:6px 8px 6px 16px;min-height:52px;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(10,16,50,.3)}
+#toast span{flex:1}#toast button{min-height:44px;padding:0 10px;font-weight:800;text-decoration:underline}
+#acces{position:fixed;inset:0;z-index:20;background:var(--bleu);color:#fff;overflow-y:auto}
+#acces form{min-height:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:28px}
+#acces p{margin:0}#acces #codeErr{color:var(--jaune);font-weight:700}
+@media(min-width:760px){
+#app{--g:24px;grid-template-columns:minmax(340px,1.2fr) minmax(320px,1fr)}
+#fiche{position:static;border-left:1px solid var(--line);padding-inline:24px}
+#fermer{display:none}.nav{justify-content:flex-end}}
+@media(min-width:1200px){.filtres{grid-template-columns:1.4fr 1fr 1fr}.filtres #cherche{grid-column:auto}#gauche{--g:max(24px,calc((100% - 820px)/2))}#fiche>*{max-width:620px}#options{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div id="app">
+<main id="gauche">
+<header><div><h1>Tâches</h1><div id="etat" role="status"></div></div><button id="retour" disabled>↶ Annuler</button></header>
+<div class="haut">
+<form id="ajout"><input id="saisie" class="champ" placeholder="Ajouter une tâche" aria-label="Ajouter une tâche" autocomplete="off" enterkeyhint="done"><button class="ok" id="valider" hidden>Ajouter</button></form>
+<div id="options" hidden><select id="a-prio" class="champ" aria-label="Priorité"></select><div class="seg" id="a-qui"></div></div>
+<div class="seg" id="onglets"><button id="o-faire"></button><button id="o-fait"></button></div>
+</div>
+<div class="filtres"><input id="cherche" class="champ" type="search" placeholder="Rechercher" aria-label="Rechercher" autocomplete="off" enterkeyhint="search">
+<select id="f-qui" class="champ" aria-label="Filtrer par personne"><option value="">Tout le monde</option><option value="M">Marina</option><option value="A">Adrien</option></select>
+<select id="f-tag" class="champ" aria-label="Filtrer par tag"></select></div>
+<div id="liste"></div>
+</main>
+<aside id="fiche" aria-label="Fiche de la tâche"></aside>
+</div>
+<div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
+<div id="acces" hidden><form id="acces-f"><h1>Tâches</h1><p>Saisissez le code d'accès. Il ne sera demandé qu'une fois sur cet appareil.</p>
+<input id="code" class="champ" placeholder="Code d'accès" aria-label="Code d'accès" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><p id="codeErr" role="alert" hidden></p><button class="ok">Ouvrir la liste</button></form></div>
+<script src="config.js"></script>
+<script>
+"use strict";
+{
+const API=window.TACHES_API||"",LES_DEUX="Marina et Adrien",QUI={MA:"Les deux",M:"Marina",A:"Adrien"},ECRIT={MA:LES_DEUX,M:"Marina",A:"Adrien"};
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const norm=s=>String(s).normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase();
+
+/* ---------- Copie locale : dernières données du fichier, modifications en attente, code ---------- */
+const lire=(k,d)=>{try{const v=localStorage.getItem("taches."+k);return v===null?d:JSON.parse(v)}catch(e){return d}};
+const garder=(k,v)=>{try{localStorage.setItem("taches."+k,JSON.stringify(v));return true}catch(e){return false}};
+let base=lire("donnees",null),file=lire("file",[]),code=lire("code",""),derniere=lire("derniere",0),plie=lire("plie",{});
+let vue=[],onglet="faire",sel=null,hist=[],nq="MA",np=null,enCours=false,echec=false,erreur="",refus=0,tToast;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* Ce qu'on voit = dernières données reçues + modifications pas encore confirmées par le fichier */
+function calculer(){
+ const t=(base?base.t:[]).map(x=>({id:x.id,v:{...x.v}}));
+ for(const[,fn,[id,v]]of file){const i=t.findIndex(x=>x.id===id);
+  if(fn==="supprimer"){if(i>=0)t.splice(i,1)}
+  else if(i>=0)Object.assign(t[i].v,v);
+  else if(fn==="creer")t.push({id,v:{...v}})}
+ vue=t}
+const trouve=id=>vue.find(x=>x.id===id),cols=()=>base?base.cols:[],col=k=>cols().find(c=>c.k===k);
+const val=(x,k)=>x.v[k]??"";
+const tagCols=()=>cols().filter(c=>/^tag\b/i.test(c.n)),autres=()=>cols().filter(c=>c.k[0]!=="#"&&!/^tag\b/i.test(c.n));
+const qui=x=>{const n=norm(val(x,"#qui")),q=(n.includes("marina")?"M":"")+(n.includes("adrien")?"A":"");return q||(n?"":"MA")};
+const prios=()=>{const l=[...(col("#prio")?.l||[])],a=[...new Set(vue.map(x=>val(x,"#prio")))].filter(p=>p&&!l.includes(p)).sort();return[...l,...a]};
+const libP=p=>p?p.replace(/^\d+\s*-\s*/,""):"Sans priorité";
+const prioDefaut=()=>{const l=prios();return l.find(p=>/moyenne/i.test(p))??l[Math.floor(l.length/2)]??""};
+const valeurs=k=>[...new Set(vue.map(x=>val(x,k)).filter(v=>v!==""&&typeof v!=="boolean"))].sort((a,b)=>a.localeCompare(b,"fr"));
+
+/* ---------- Synchronisation ---------- */
+let memoireOk=true;const relire=()=>{if(memoireOk)file=lire("file",file)};
+function envoyer(ops){relire();for(const[fn,a]of ops)file.push([uid(),fn,a]);
+ memoireOk=garder("file",file);if(!memoireOk)toast("Mémoire de l'appareil pleine : modification non conservée hors ligne");
+ calculer();etat();rendu();synchro()}
+function etat(){const n=file.length,hl=echec||navigator.onLine===false,e=$("etat");let t="";
+ if(erreur)t=erreur;
+ else if(hl)t="Hors ligne"+(n?` · ${n} en attente`:derniere?" · liste du "+new Date(derniere).toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"");
+ else if(n)t="Enregistrement…";else if(derniere)t="À jour";
+ if(e.textContent!==t)e.textContent=t;e.classList.toggle("att",hl||!!erreur)}
+async function synchro(){
+ if(enCours||!code||!API)return;
+ if(navigator.onLine===false){echec=true;etat();return}
+ enCours=true;relire();const lot=file.slice(0,40),ctl=new AbortController(),min=setTimeout(()=>ctl.abort(),60000);let suite=false;
+ try{
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({code,ops:lot}),signal:ctl.signal,cache:"no-store"}),d=await r.json();
+  echec=false;
+  if(d.erreur==="code"){demanderCode("Code d'accès refusé.");return}
+  const faits=new Set(d.faits||[]);relire();file=file.filter(o=>!faits.has(o[0]));
+  erreur=d.erreur||"";
+  // Panne propre à une action : on réessaie, puis on l'écarte. Un problème de colonnes, lui, garde tout en attente.
+  if(erreur&&lot.length&&!faits.size&&!/introuvable|réservé|occupé/.test(erreur)){if(++refus>=5){file=file.filter(o=>o[0]!==lot[0][0]);refus=0;toast("Une modification n'a pas pu être enregistrée")}}else refus=0;
+  memoireOk=garder("file",file);
+  if(d.donnees){base=d.donnees;derniere=Date.now();garder("donnees",base);garder("derniere",derniere)}
+  calculer();rendu();rafraichirFiche();
+  if(d.avis?.length)toast(d.avis[0]);
+  suite=file.length&&!erreur}
+ catch(e){echec=true}
+ finally{clearTimeout(min);enCours=false;etat()}
+ if(suite)synchro()}
+setInterval(()=>{if(!document.hidden)synchro()},20000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)document.activeElement?.blur?.();else synchro()});
+addEventListener("online",()=>{echec=false;etat();synchro()});
+addEventListener("offline",()=>{echec=true;etat()});
+// Deux fenêtres ouvertes sur le même appareil partagent la même file d'attente
+addEventListener("storage",e=>{if(e.key==="taches.file"||e.key==="taches.donnees"){file=lire("file",[]);base=lire("donnees",base);calculer();etat();rendu();rafraichirFiche()}});
+
+/* ---------- Actions, toutes annulables (5 dernières) ---------- */
+function agir(ops,inverse){hist.push(inverse);if(hist.length>5)hist.shift();envoyer(ops)}
+function modifier(id,v){const x=trouve(id);if(!x)return;const a={};for(const k in v)a[k]=x.v[k]??(typeof v[k]==="boolean"?false:"");
+ if(Object.keys(v).every(k=>a[k]===v[k]))return;agir([["modifier",[id,v]]],[["modifier",[id,a]]])}
+function annuler(){const i=hist.pop();if(!i)return;envoyer(i);if(sel&&!trouve(sel))choisir(null);else fiche();toast("Dernière action annulée")}
+function toast(m,b){$("toast").children[0].textContent=m;$("toast").children[1].hidden=!b;$("toast").hidden=false;clearTimeout(tToast);tToast=setTimeout(()=>$("toast").hidden=true,b?5000:3500)}
+
+/* ---------- Liste ---------- */
+const avatars=x=>{const q=qui(x);return q?`<span class="qui" role="img" aria-label="${q==="MA"?LES_DEUX:QUI[q]}">${[...q].map(c=>`<b class="${c}">${c}</b>`).join("")}</span>`:`<span class="info">${esc(val(x,"#qui"))}</span>`};
+const segQui=q=>Object.entries(QUI).map(([k,v])=>`<button type="button" data-q="${k}" aria-pressed="${k===q}">${v}</button>`).join("");
+const tagsDe=x=>tagCols().map(c=>val(x,c.k)).filter(Boolean);
+function carte(x){const info=[...tagsDe(x),val(x,"#com")?"commentaire":""].filter(Boolean).join(" · "),f=val(x,"#fait")===true;
+ return`<li class="${f?"fait":""} ${x.id===sel?"sel":""}"><button class="coche" data-coche="${esc(x.id)}" role="checkbox" aria-checked="${f}" aria-label="${esc(val(x,"#nom"))}"><i></i></button><button class="ouvrir" data-ouvre="${esc(x.id)}"><span><span class="nom">${esc(val(x,"#nom"))}</span>${info?`<span class="info">${esc(info)}</span>`:""}</span>${avatars(x)}</button></li>`}
+function rendu(){
+ const fait=onglet==="fait",q=norm($("cherche").value.trim()),fq=$("f-qui").value,estFait=x=>val(x,"#fait")===true;
+ const tags=[...new Set(vue.flatMap(tagsDe))].sort((a,b)=>a.localeCompare(b,"fr")),ft=tags.includes($("f-tag").value)?$("f-tag").value:"";
+ const h='<option value="">Tous les tags</option>'+tags.map(t=>`<option>${esc(t)}</option>`).join("");
+ if($("f-tag").dataset.h!==h){$("f-tag").innerHTML=h;$("f-tag").dataset.h=h;$("f-tag").value=ft}
+ const n=vue.filter(estFait).length;$("o-faire").textContent=`À faire (${vue.length-n})`;$("o-fait").textContent=`Terminées (${n})`;
+ $("o-faire").setAttribute("aria-pressed",!fait);$("o-fait").setAttribute("aria-pressed",fait);
+ $("retour").disabled=!hist.length;$("retour").textContent="↶ Annuler"+(hist.length?` (${hist.length})`:"");
+ if(!base){$("liste").innerHTML=`<p class="vide">${API?"Première ouverture : une connexion est nécessaire pour récupérer la liste.":"L'adresse du script Google n'est pas encore renseignée dans config.js."}</p>`;return}
+ const vus=vue.filter(x=>estFait(x)===fait&&(!q||norm(Object.values(x.v).join(" ")).includes(q))&&(!fq||qui(x).includes(fq))&&(!ft||tagsDe(x).includes(ft))),pr=prios();
+ $("liste").innerHTML=[...pr,""].map((p,i)=>{const l=vus.filter(x=>val(x,"#prio")===p);if(!l.length)return"";const ferme=plie[p]&&!q;
+  return`<section data-p="${p?Math.min(i+1,5):0}"><div class="tete"><button class="t" data-plie="${esc(p)}" aria-expanded="${!ferme}"><b class="num" aria-hidden="true">${p?i+1:"–"}</b>${esc(libP(p))} <span class="n">${l.length}</span></button>${fait?"":`<button class="plus" data-plus="${esc(p)}" aria-label="Ajouter : ${esc(libP(p))}">+</button>`}</div>${ferme?"":`<ul>${l.map(carte).join("")}</ul>`}</section>`}).join("")||`<p class="vide">${q||fq||ft?"Aucune tâche ne correspond à ces filtres.":fait?"Aucune tâche terminée.":"Tout est fait."}</p>`}
+
+/* ---------- Fiche : un champ par colonne du fichier ---------- */
+const large=()=>matchMedia("(min-width:760px)").matches;
+function champ(c,x){const v=val(x,c.k),id="c-"+cols().indexOf(c);
+ if(c.b)return`<h2>${esc(c.n)}</h2><div class="puces" data-k="${esc(c.k)}"><button data-bool aria-pressed="${v===true}">${v===true?"Oui":"Non"}</button></div>`;
+ if(c.l||/^tag\b/i.test(c.n)){const l=[...new Set([...(c.l||[]),...(c.s?[]:valeurs(c.k)),...(v?[v]:[])])];
+  return`<h2>${esc(c.n)}</h2><div class="puces" data-k="${esc(c.k)}">${l.map(o=>`<button data-choix="${esc(o)}" aria-pressed="${o===v}">${esc(o)}</button>`).join("")}${c.s?"":`<input class="champ" data-k="${esc(c.k)}" placeholder="Autre" aria-label="${esc(c.n)} : autre valeur">`}</div>`}
+ return`<label for="${id}">${esc(c.n)}</label><input id="${id}" class="champ" data-k="${esc(c.k)}" value="${esc(v)}" autocomplete="off">`}
+function fiche(){const x=trouve(sel),f=$("fiche");f.hidden=!x&&!large();
+ if(!x){f.innerHTML='<p class="vide">Choisissez une tâche pour voir sa fiche.</p>';return}
+ const pr=prios(),p=val(x,"#prio"),liens=String(val(x,"#com")).match(/https?:\/\/[^\s<>"]+/g)||[];f.dataset.p=p?Math.min(pr.indexOf(p)+1,5):0;
+ f.innerHTML=`<div class="nav"><button id="fermer">‹ Liste</button><button class="sup" id="sup">Supprimer</button></div>
+<label for="f-nom">Tâche</label><textarea id="f-nom" class="champ" data-k="#nom" rows="2">${esc(val(x,"#nom"))}</textarea>
+<h2>Qui ?</h2><div class="seg" id="qui">${segQui(qui(x))}</div>
+<label for="f-prio">Priorité</label><select id="f-prio" class="champ" data-k="#prio">${[...(p?[]:[""]),...pr].map(o=>`<option value="${esc(o)}" ${o===p?"selected":""}>${esc(libP(o))}</option>`).join("")}</select>
+${tagCols().map(c=>champ(c,x)).join("")}
+${col("#com")?`<label for="f-com">Commentaire</label><textarea id="f-com" class="champ" data-k="#com" rows="5">${esc(val(x,"#com"))}</textarea><div class="lien">${liens.map(l=>`<a href="${esc(l)}" target="_blank" rel="noopener noreferrer">${esc(l)}</a>`).join("")}</div>`:""}
+${autres().map(c=>champ(c,x)).join("")}`}
+// Ne jamais remplacer un champ pendant qu'on y écrit
+function rafraichirFiche(){const a=document.activeElement;if(a&&$("fiche").contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
+ if(sel&&!trouve(sel)){toast("Cette tâche a été supprimée");choisir(null)}else{const y=$("fiche").scrollTop;fiche();$("fiche").scrollTop=y}}
+function choisir(id){const avant=sel;sel=id;
+ if(!large()){if(id&&!avant)history.pushState({fiche:1},"");else if(!id&&avant&&history.state?.fiche)history.back()}
+ rendu();fiche();if(id!==avant)$("fiche").scrollTop=0}
+addEventListener("popstate",()=>{if(sel&&!large()){document.activeElement?.blur?.();sel=null;rendu();fiche()}});
+matchMedia("(min-width:760px)").addEventListener("change",fiche);
+
+/* ---------- Commandes ---------- */
+function options(){const o=!!$("saisie").value.trim();$("options").hidden=$("valider").hidden=!o;if(!o)return;const pr=prios();if(np===null||!pr.includes(np))np=prioDefaut();
+ $("a-prio").innerHTML=pr.map(p=>`<option value="${esc(p)}" ${p===np?"selected":""}>Priorité : ${esc(libP(p).toLowerCase())}</option>`).join("");$("a-qui").innerHTML=segQui(nq)}
+$("saisie").oninput=options;$("a-prio").onchange=e=>np=e.target.value;
+$("a-qui").onclick=e=>{const b=e.target.closest("[data-q]");if(b){nq=b.dataset.q;options()}};
+$("ajout").onsubmit=e=>{e.preventDefault();const nom=$("saisie").value.trim();if(!nom||!base)return;options();
+ const id="t"+uid(),v={"#nom":nom,"#fait":false,"#prio":np,"#qui":ECRIT[nq]},lib=`Ajoutée en priorité ${libP(np).toLowerCase()}, pour ${ECRIT[nq]}`;
+ onglet="faire";if(plie[np]){delete plie[np];garder("plie",plie)}for(const i of["cherche","f-qui","f-tag"])$(i).value="";
+ $("saisie").value="";nq="MA";np=null;options();
+ agir([["creer",[id,v]]],[["supprimer",[id]]]);toast(lib,true);
+ document.querySelector(`[data-ouvre="${id}"]`)?.scrollIntoView({block:"center"})};
+$("liste").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.coche){const f=val(trouve(d.coche),"#fait")!==true;modifier(d.coche,{"#fait":f});toast(f?"Tâche terminée":"Tâche remise à faire",true)}
+ else if(d.ouvre)choisir(d.ouvre);
+ else if("plie"in d){if(plie[d.plie])delete plie[d.plie];else plie[d.plie]=1;garder("plie",plie);rendu()}
+ else if("plus"in d){np=d.plus;options();$("saisie").focus();toast("Prochaine tâche : "+libP(np).toLowerCase())}};
+$("fiche").onclick=e=>{const b=e.target.closest("button"),x=trouve(sel);if(!b||!x)return;const d=b.dataset,k=b.parentNode.dataset.k;
+ if(b.id==="fermer")choisir(null);
+ else if(b.id==="sup"){const v={...x.v};choisir(null);agir([["supprimer",[x.id]]],[["creer",[x.id,v]]]);toast("Tâche supprimée",true)}
+ else if(d.q){modifier(x.id,{"#qui":ECRIT[d.q]});fiche()}
+ else if("bool"in d){modifier(x.id,{[k]:val(x,k)!==true});fiche()}
+ else if("choix"in d){modifier(x.id,{[k]:d.choix===val(x,k)?"":d.choix});fiche()}};
+$("fiche").onchange=e=>{const k=e.target.dataset.k,x=trouve(sel),v=e.target.tagName==="TEXTAREA"?e.target.value.trimEnd():e.target.value.trim();if(!x||!k)return;
+ if(k==="#nom"&&!v.trim()){e.target.value=val(x,k);toast("Une tâche doit avoir un nom");return}
+ if(e.target.closest(".puces")&&!v)return;
+ modifier(x.id,{[k]:v});if(k==="#prio"||e.target.closest(".puces"))fiche()};
+$("fiche").addEventListener("focusout",()=>setTimeout(rafraichirFiche,400));
+for(const i of["cherche","f-qui","f-tag"])$(i).oninput=rendu;
+$("o-faire").onclick=()=>{onglet="faire";rendu()};$("o-fait").onclick=()=>{onglet="fait";rendu()};
+$("retour").onclick=annuler;$("toast").children[1].onclick=()=>{$("toast").hidden=true;annuler()};
+
+/* ---------- Code d'accès ---------- */
+function demanderCode(m){$("acces").hidden=false;$("codeErr").hidden=!m;$("codeErr").textContent=m}
+$("acces-f").onsubmit=e=>{e.preventDefault();const c=$("code").value.trim();if(!c)return;code=c;garder("code",c);$("acces").hidden=true;synchro()};
+
+/* ---------- Démarrage : la copie locale s'affiche d'abord, le fichier est lu ensuite ---------- */
+if(history.state?.fiche)history.replaceState(null,"");
+calculer();etat();rendu();fiche();
+if(API&&!code)demanderCode("");else synchro();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+navigator.storage?.persist?.();
+}
+</script></body></html>
