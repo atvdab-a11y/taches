@@ -1,6 +1,6 @@
 // Garde l'application sur l'appareil pour qu'elle s'ouvre sans réseau.
 // À chaque mise en ligne d'une nouvelle version, augmenter le numéro.
-const CACHE = 'taches-v2';
+const CACHE = 'taches-v3';
 const FICHIERS = ['./', 'config.js', 'manifest.webmanifest', 'garamond.woff2', 'garamond-italique.woff2', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

@@ -35,9 +35,12 @@ header{position:relative;min-height:192px;padding:34px var(--g) 0;overflow:hidde
 header>svg{position:absolute;top:0;right:calc(var(--g) - 20px)}
 h1{position:relative;margin:0;display:flex;align-items:flex-end;gap:5px;font-size:50px;line-height:.95;font-weight:400}
 h1 svg{flex:none}
-.ligne{position:relative;display:flex;align-items:center;min-height:44px;margin-top:4px;max-width:calc(100% - 185px)}
-#etat{font-style:italic;color:var(--rouge)}
-#reglages{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;margin-left:4px}
+.ligne{position:relative;display:flex;flex-wrap:wrap;align-items:center;min-height:70px;margin-top:4px;max-width:calc(100% - 185px)}
+#etat{flex:0 0 100%;min-height:26px;font-style:italic;color:var(--rouge)}
+#recharger,#reglages{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center}
+#recharger{margin-left:-11px}#recharger:disabled svg{animation:tour 1s linear infinite}
+@keyframes tour{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#recharger:disabled svg{animation:none;opacity:.4}}
 dialog{width:min(400px,calc(100% - 28px));padding:22px;border:1.6px solid var(--txt);border-radius:10px;background:var(--bg);color:var(--txt)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 dialog h2{margin:0 0 12px;font-size:30px;font-weight:400;line-height:1.1}dialog p{margin:0 0 6px;font-style:italic;color:var(--mute)}dialog p.info{margin:10px 0 18px;font-style:normal}dialog .ok{width:100%}
@@ -130,7 +133,7 @@ li.sel{background:var(--seg)}
 <div id="app">
 <main id="gauche">
 <header><svg aria-hidden="true" width="900" height="192" viewBox="-813 -103 900 192"><use href="#rayons"/><g transform="scale(.92)"><use href="#rose"/><path d="M0-93.500C-6-86-5-81-2-78C-6-82-13-81-11-75C-9-71-5-73-5-76L-3-72H3L5-76C5-73 9-71 11-75C13-81 6-82 2-78C5-81 6-86 0-93.500Z" transform="translate(0-14)" fill="var(--rouge)"/></g></svg>
-<h1 aria-label="Tâches"><svg aria-hidden="true" width="80" height="80" viewBox="0 0 112 112"><rect width="112" height="112" rx="7" fill="#b3201b"/><rect x="5" y="5" width="102" height="102" rx="4" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M46 102C14 104 8 74 22 62C36 52 46 70 34 76C27 79 23 71 29 68M66 102C98 104 104 74 90 62C76 52 66 70 78 76C85 79 89 71 83 68" fill="none" stroke="#fff" stroke-width="2"/><path fill="#fff" d="M12 52C20 44 30 46 34 54C26 60 16 60 12 52ZM100 52C92 44 82 46 78 54C86 60 96 60 100 52ZM20 14H92L94 40H89C87 26 82 22 72 22H64V88C64 94 67 96 74 96V100H38V96C45 96 48 94 48 88V22H40C30 22 25 26 23 40H18Z"/></svg><span aria-hidden="true">âches</span></h1><div class="ligne"><div id="etat" role="status"></div><button id="reglages" aria-label="Réglages"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 7H9M15 7H21M3 17H7M13 17H21"/><circle cx="12" cy="7" r="3"/><circle cx="10" cy="17" r="3"/></svg></button></div></header>
+<h1 aria-label="Tâches"><svg aria-hidden="true" width="80" height="80" viewBox="0 0 112 112"><rect width="112" height="112" rx="7" fill="#b3201b"/><rect x="5" y="5" width="102" height="102" rx="4" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M46 102C14 104 8 74 22 62C36 52 46 70 34 76C27 79 23 71 29 68M66 102C98 104 104 74 90 62C76 52 66 70 78 76C85 79 89 71 83 68" fill="none" stroke="#fff" stroke-width="2"/><path fill="#fff" d="M12 52C20 44 30 46 34 54C26 60 16 60 12 52ZM100 52C92 44 82 46 78 54C86 60 96 60 100 52ZM20 14H92L94 40H89C87 26 82 22 72 22H64V88C64 94 67 96 74 96V100H38V96C45 96 48 94 48 88V22H40C30 22 25 26 23 40H18Z"/></svg><span aria-hidden="true">âches</span></h1><div class="ligne"><div id="etat" role="status"></div><button id="recharger" aria-label="Recharger la page"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12A8 8 0 1 1 17.300 6L20 8.500M20 3.500V8.500H15"/></svg></button><button id="reglages" aria-label="Réglages"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 7H9M15 7H21M3 17H7M13 17H21"/><circle cx="12" cy="7" r="3"/><circle cx="10" cy="17" r="3"/></svg></button></div></header>
 <div class="haut">
 <form id="ajout"><input id="saisie" class="champ" placeholder="Ajouter une tâche" aria-label="Ajouter une tâche" autocomplete="off" enterkeyhint="done"><button class="ok" id="valider" hidden>Ajouter</button></form>
 <div id="options" hidden><select id="a-prio" class="champ" aria-label="Priorité"></select><div class="seg" id="a-qui"></div></div>
@@ -305,6 +308,17 @@ for(const i of["cherche","f-qui","f-tag"])$(i).oninput=rendu;
 $("o-faire").onclick=()=>{onglet="faire";rendu()};$("o-fait").onclick=()=>{onglet="fait";rendu()};
 $("loupe").onclick=()=>{const o=$("filtres").classList.toggle("ouverts");$("loupe").setAttribute("aria-expanded",o);if(o)$("cherche").focus();else{for(const i of["cherche","f-qui","f-tag"])$(i).value="";rendu()}};
 $("retour").onclick=annuler;$("toast").children[1].onclick=()=>{$("toast").hidden=true;annuler()};
+
+/* ---------- Recharger : installe d'abord la nouvelle version s'il y en a une. Les modifications en attente sont gardées sur l'appareil ---------- */
+$("recharger").onclick=async()=>{
+ if(!memoireOk&&file.length){toast("Modifications pas encore enregistrées : réessayez dans un instant");synchro();return}
+ const sw=navigator.serviceWorker;
+ if(navigator.onLine===false&&!sw?.controller){toast("Hors ligne : rechargement impossible");return}
+ $("recharger").disabled=true;
+ const maj=async()=>{const g=await sw?.getRegistration();if(!g||navigator.onLine===false)return;await g.update();
+  const n=g.installing||g.waiting;if(n)await new Promise(ok=>{const v=()=>{if(/activated|redundant/.test(n.state))ok()};n.addEventListener("statechange",v);v()})};
+ await Promise.race([maj().catch(()=>{}),new Promise(ok=>setTimeout(ok,5000))]);
+ location.reload()};
 
 /* ---------- Réglages ---------- */
 const montrerTheme=()=>{for(const b of $("theme").children)b.setAttribute("aria-pressed",b.dataset.t===theme())};
