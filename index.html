@@ -83,6 +83,10 @@ li.sel{background:var(--seg)}
 .fait .coche i::after{content:"";position:absolute;left:-1px;top:-8px;width:30px;height:30px;background:var(--p);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' fill='none' stroke='%23000' stroke-width='3.4'%3E%3Cpath d='M7 14C11 15 13 18 14 23C17 14 22 7 30 2'/%3E%3C/svg%3E") 0 0/100% 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' fill='none' stroke='%23000' stroke-width='3.4'%3E%3Cpath d='M7 14C11 15 13 18 14 23C17 14 22 7 30 2'/%3E%3C/svg%3E") 0 0/100% 100%}
 .ouvrir{flex:1;display:flex;align-items:center;gap:10px;min-height:54px;padding:6px 0;line-height:1.2;text-align:left;user-select:none;-webkit-user-select:none}
 .ouvrir>span:first-child{flex:1;overflow-wrap:anywhere}
+.poignee{flex:none;width:40px;height:52px;margin-right:-10px;padding:0;display:grid;place-items:center;color:var(--trait);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.glisse{user-select:none;-webkit-user-select:none}.glisse .tete,.glisse li{transition:transform .15s}
+.glisse li.pris{z-index:2;transition:none;background:var(--bg);box-shadow:0 0 0 1.6px var(--p),0 8px 22px rgba(0,0,0,.28)}.pris .poignee{cursor:grabbing;color:var(--p)}
+@media(prefers-reduced-motion:reduce){.glisse .tete,.glisse li{transition:none}}
 .fait .nom{text-decoration:line-through;color:var(--mute)}
 .info{display:block;font-size:16px;color:var(--mute)}
 /* M, A, ou les deux réunis dans la même pastille */
@@ -163,7 +167,7 @@ const norm=s=>String(s).normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCa
 const lire=(k,d)=>{try{const v=localStorage.getItem("taches."+k);return v===null?d:JSON.parse(v)}catch(e){return d}};
 const garder=(k,v)=>{try{localStorage.setItem("taches."+k,JSON.stringify(v));return true}catch(e){return false}};
 let base=lire("donnees",null),file=lire("file",[]),code=lire("code",""),derniere=lire("derniere",0),plie=lire("plie",{});
-let vue=[],onglet="faire",sel=null,hist=[],nq="MA",np=null,enCours=false,echec=false,erreur="",refus=0,tToast;
+let prise=null,vue=[],onglet="faire",sel=null,hist=[],nq="MA",np=null,enCours=false,echec=false,erreur="",refus=0,tToast;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 /* Ce qu'on voit = dernières données reçues + modifications pas encore confirmées par le fichier */
@@ -171,6 +175,7 @@ function calculer(){
  const t=(base?base.t:[]).map(x=>({id:x.id,v:{...x.v}}));
  for(const[,fn,[id,v]]of file){const i=t.findIndex(x=>x.id===id);
   if(fn==="supprimer"){if(i>=0)t.splice(i,1)}
+  else if(fn==="deplacer"){if(i>=0&&t.some(x=>x.id===(v.avant||v.apres)&&x.id!==id)){const[x]=t.splice(i,1);t.splice(v.avant?t.findIndex(y=>y.id===v.avant):t.findIndex(y=>y.id===v.apres)+1,0,x)}}
   else if(i>=0)Object.assign(t[i].v,v);
   else if(fn==="creer")t.push({id,v:{...v}})}
  vue=t}
@@ -234,8 +239,9 @@ const avatars=x=>{const q=qui(x);return q?pastille(q):`<span class="info">${esc(
 const segQui=q=>Object.keys(ECRIT).map(k=>`<button type="button" data-q="${k}" aria-pressed="${k===q}">${pastille(k)}</button>`).join("");
 const tagsDe=x=>tagCols().map(c=>val(x,c.k)).filter(Boolean);
 function carte(x){const info=[...tagsDe(x),val(x,"#com")?"commentaire":""].filter(Boolean).join(" · "),f=val(x,"#fait")===true;
- return`<li class="${f?"fait":""} ${x.id===sel?"sel":""}"><button class="coche" data-coche="${esc(x.id)}" role="checkbox" aria-checked="${f}" aria-label="${esc(val(x,"#nom"))}"><i></i></button><button class="ouvrir" data-ouvre="${esc(x.id)}"><span><span class="nom">${esc(val(x,"#nom"))}</span>${info?`<span class="info">${esc(info)}</span>`:""}</span>${avatars(x)}</button></li>`}
+ return`<li class="${f?"fait":""} ${x.id===sel?"sel":""}"><button class="coche" data-coche="${esc(x.id)}" role="checkbox" aria-checked="${f}" aria-label="${esc(val(x,"#nom"))}"><i></i></button><button class="ouvrir" data-ouvre="${esc(x.id)}"><span><span class="nom">${esc(val(x,"#nom"))}</span>${info?`<span class="info">${esc(info)}</span>`:""}</span>${avatars(x)}</button>${f?"":`<button class="poignee" data-prend="${esc(x.id)}" aria-label="Déplacer : ${esc(val(x,"#nom"))}" title="Glisser pour déplacer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6H17M3 10H17M3 14H17"/></svg></button>`}</li>`}
 function rendu(){
+ if(prise)return; // pas de nouvel affichage pendant un glissement : il est fait au moment où la tâche est posée
  const fait=onglet==="fait",q=norm($("cherche").value.trim()),fq=$("f-qui").value,estFait=x=>val(x,"#fait")===true;
  const tags=[...new Set(vue.flatMap(tagsDe))].sort((a,b)=>a.localeCompare(b,"fr")),ft=tags.includes($("f-tag").value)?$("f-tag").value:"";
  const h='<option value="">Tous les tags</option>'+tags.map(t=>`<option>${esc(t)}</option>`).join("");
@@ -245,8 +251,48 @@ function rendu(){
  $("retour").disabled=!hist.length;$("retour").innerHTML=`<b aria-hidden="true">↶</b><span>Annuler</span>`;$("retour").setAttribute("aria-label",`Annuler (${hist.length})`);
  if(!base){$("liste").innerHTML=`<p class="vide">${API?"Première ouverture : une connexion est nécessaire pour récupérer la liste.":"L'adresse du script Google n'est pas encore renseignée dans config.js."}</p>`;return}
  const vus=vue.filter(x=>estFait(x)===fait&&(!q||norm(Object.values(x.v).join(" ")).includes(q))&&(!fq||qui(x).includes(fq))&&(!ft||tagsDe(x).includes(ft))),pr=prios();
+ const poignee=document.activeElement?.dataset?.prend;
  $("liste").innerHTML=[...pr,""].map(p=>{const l=vus.filter(x=>val(x,"#prio")===p);if(!l.length)return"";const ferme=plie[p]&&!q;
-  return`<section data-p="${teinte(p,pr)}"><div class="tete"><button class="t" data-plie="${esc(p)}" aria-expanded="${!ferme}"><b class="num" aria-hidden="true">${chiffre(p,pr)}</b>${esc(libP(p))} <span class="n">${l.length}</span></button>${fait?"":`<button class="plus" data-plus="${esc(p)}" aria-label="Ajouter : ${esc(libP(p))}">+</button>`}</div>${ferme?"":`<ul>${l.map(carte).join("")}</ul>`}</section>`}).join("")||`<p class="vide">${q||fq||ft?"Aucune tâche ne correspond à ces filtres.":fait?"Aucune tâche terminée.":"Tout est fait."}</p>`}
+  return`<section data-p="${teinte(p,pr)}"><div class="tete"><button class="t" data-plie="${esc(p)}" aria-expanded="${!ferme}"><b class="num" aria-hidden="true">${chiffre(p,pr)}</b>${esc(libP(p))} <span class="n">${l.length}</span></button>${fait?"":`<button class="plus" data-plus="${esc(p)}" aria-label="Ajouter : ${esc(libP(p))}">+</button>`}</div>${ferme?"":`<ul>${l.map(carte).join("")}</ul>`}</section>`}).join("")||`<p class="vide">${q||fq||ft?"Aucune tâche ne correspond à ces filtres.":fait?"Aucune tâche terminée.":"Tout est fait."}</p>`;
+ if(poignee)[...document.querySelectorAll("[data-prend]")].find(b=>b.dataset.prend===poignee)?.focus({preventScroll:true})}
+
+/* ---------- Ordre : glisser une tâche par sa poignée, ou flèches haut et bas au clavier. Changer de section change la priorité ---------- */
+function deplacer(id,p,repere){const i=vue.findIndex(x=>x.id===id);if(i<0)return;
+ const x=vue[i],avant=val(x,"#prio"),ops=[],inv=[],change=p!==avant;
+ if(change){ops.push(["modifier",[id,{"#prio":p}]]);inv.push(["modifier",[id,{"#prio":avant}]])}
+ if(repere){ops.push(["deplacer",[id,repere]]);const s=vue[i+1],r=vue[i-1];if(s||r)inv.push(["deplacer",[id,s?{avant:s.id}:{apres:r.id}]])}
+ if(!ops.length)return;agir(ops,inv);rafraichirFiche();toast(change?"Priorité : "+libP(p).toLowerCase():"Tâche déplacée",true)}
+// Place visée : juste après l'élément d'indice k (une tâche ou un titre de section)
+function poser(g,k){const id=g.id,e=g.els[k].el,li=e.tagName==="LI",p=e.closest("section").querySelector("[data-plie]").dataset.plie;
+ const ids=li||e.nextElementSibling?[...e.closest("section").querySelectorAll("[data-prend]")].map(b=>b.dataset.prend).filter(i=>i!==id):vue.filter(x=>x.id!==id&&val(x,"#prio")===p&&val(x,"#fait")!==true).map(x=>x.id);
+ const n=li?ids.indexOf(e.querySelector("[data-prend]").dataset.prend)+1:0;
+ deplacer(id,p,ids[n]?{avant:ids[n]}:ids[n-1]?{apres:ids[n-1]}:null)}
+function suivre(){const g=prise;if(!g)return;const z=$("gauche"),b=z.getBoundingClientRect(),haut=document.querySelector(".haut").getBoundingClientRect().bottom,bas=Math.min(b.bottom,innerHeight);
+ const v=g.y<haut+50?g.y-haut-50:g.y>bas-70?g.y-bas+70:0;
+ if(v&&g.bouge)z.scrollTop=Math.max(0,Math.min(g.max,z.scrollTop+Math.max(-14,Math.min(14,v/4))));
+ const dy=g.y-g.y0+z.scrollTop-g.s0,o=g.els[g.i],h=o.h,t=o.t+dy;if(Math.abs(dy)>4)g.bouge=true;
+ let k=g.i-1;
+ g.els.forEach((e,j)=>{if(j===g.i)return;const m=e.t+e.h/2;let d=0;
+  if(j>g.i&&t+h>m){d=-h;k=j}else if(j&&j<g.i&&t<m){d=h;k=Math.min(k,j-1)}
+  if(e.d!==d){e.d=d;e.el.style.transform=d?`translateY(${d}px)`:""}});
+ g.k=k;o.el.style.transform=`translateY(${dy}px)`;o.el.dataset.p=g.els[k].el.closest("section").dataset.p;
+ g.raf=requestAnimationFrame(suivre)}
+function lacher(valide){const g=prise;if(!g)return;cancelAnimationFrame(g.raf);if(valide)suivre();cancelAnimationFrame(g.raf);prise=null;$("liste").classList.remove("glisse");
+ if(valide&&g.bouge&&g.k!==g.i-1)poser(g,g.k);rendu()}
+$("liste").addEventListener("pointerdown",e=>{const b=e.target.closest("[data-prend]");if(!b||prise||e.button||!e.isPrimary)return;e.preventDefault();
+ document.activeElement?.blur?.();const z=$("gauche"),li=b.closest("li"),els=[...$("liste").querySelectorAll(".tete,li")].map(el=>{const r=el.getBoundingClientRect();return{el,t:r.top+z.scrollTop,h:r.height,d:0}});
+ prise={id:b.dataset.prend,doigt:e.pointerId,els,i:els.findIndex(x=>x.el===li),y:e.clientY,y0:e.clientY,s0:z.scrollTop,max:z.scrollHeight-z.clientHeight,bouge:false};
+ try{b.setPointerCapture(e.pointerId)}catch(_){}
+ $("liste").classList.add("glisse");li.classList.add("pris");navigator.vibrate?.(12);suivre()});
+addEventListener("pointermove",e=>{if(prise&&e.pointerId===prise.doigt)prise.y=e.clientY});
+addEventListener("pointerup",e=>{if(prise&&e.pointerId===prise.doigt){prise.y=e.clientY;lacher(true)}});
+addEventListener("pointercancel",e=>{if(prise&&e.pointerId===prise.doigt)lacher(false)});
+addEventListener("blur",()=>lacher(false));
+$("liste").addEventListener("contextmenu",e=>{if(e.target.closest("[data-prend]"))e.preventDefault()});
+addEventListener("keydown",e=>{if(prise){if(e.key==="Escape")lacher(false);return}
+ const b=e.target.closest?.("[data-prend]"),s=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0;if(!b||!s)return;e.preventDefault();
+ const id=b.dataset.prend,els=[...$("liste").querySelectorAll(".tete,li")].map(el=>({el})),i=els.findIndex(x=>x.el===b.closest("li")),k=s>0?i+1:i-2;
+ if(k<0||k>=els.length)return;poser({id,els},k);document.querySelector(`[data-prend="${id}"]`)?.focus()});
 
 /* ---------- Fiche : un champ par colonne du fichier ---------- */
 const large=()=>matchMedia("(min-width:760px)").matches;
